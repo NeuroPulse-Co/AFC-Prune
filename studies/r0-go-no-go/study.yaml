@@ -1,0 +1,62 @@
+# Study record. Field reference: NeuroPulse-Co/.github/standards/RECORDS.md
+# Write in full sentences and spell out abbreviations (see STYLE.md).
+id: r0-go-no-go
+title: "Does corrected PGI earn its place as the selection score for our continual learning methods?"
+workstream: W2
+status: planned            # planned | running | closed-positive | closed-negative | closed-inconclusive | abandoned
+owner: [Dewmina Wijekoon]
+started: 2026-11-29
+summary: >-
+  Before we build our continual learning methods on corrected Principal Gradient Importance (PGI),
+  we test it once more against the simple scores, with a pass mark we wrote down before seeing the
+  gradient fine-tuning results. If PGI fails, it becomes one score among several, not the core of
+  our method.
+question: >-
+  With fine-tuning after pruning, does corrected PGI keep at least as much accuracy as the best
+  simple filter score, or preserve the network's functional connectivity measurably better?
+hypothesis: >-
+  We do not expect PGI to pass on accuracy: in S1's closed-form tiers it lost to Taylor
+  importance, batch-norm scale and weight size at every budget. It may still pass on functional
+  connectivity, because preserving that structure is what PGI was designed for.
+success_criterion: >-
+  Data: the S1 gradient fine-tuning results on the three clean networks (seeds 42, 43, 44), on
+  validation data, at 75.8% of parameters removed, for two recovery tiers: fine-tuning only the
+  final layer with batch-norm statistics adapting (T1fc) and fine-tuning the whole network (T4).
+  For each tier, the best simple score is the one among Taylor importance, batch-norm scale, L1,
+  L2, FPGM, HRank and mean activation with the highest mean accuracy change over the three
+  networks. For each network we take the paired difference d = PGI minus best simple score.
+  GO on accuracy if, in both tiers, the mean of d is at least −1.0 point and no single d is below
+  −2.0 points. GO on structure if, on the same networks and budget after the final layer is
+  refitted (T1r), PGI's output-layer contrast similarity to the unpruned network
+  (afcprune.fidelity.compare, contrast_sim) is higher than the best simple score's by at least
+  0.05 on average and on every network. GO overall if either holds; otherwise NO-GO, and PGI
+  becomes one interchangeable score in W3 and W4. We chose paired per-network differences with a
+  fixed margin because a 95% confidence interval from three seeds (about ±2.5 points) would let
+  almost any score pass.
+criterion: pre_registered  # pre_registered if written before results exist, otherwise post_hoc
+code: [experiments/s1_baselines.py, afcprune/fidelity.py]
+# Filled when the study closes:
+# closed: YYYY-MM-DD
+# verdict: >-
+#   What we concluded, in two or three sentences.
+# key_results:
+#   - {label: "...", value: 0.0, unit: "accuracy points", split: val, n_seeds: 3, std: 0.0,
+#       compare: {label: "paper", value: 0.0}}
+# Diagrams, charts, tables and figures for the study page, in reading order (RECORDS.md, Evidence):
+# evidence:
+#   - type: diagram          # an Excalidraw drawing with its scene embedded (standards/DIAGRAMS.md)
+#     source: diagrams/method.excalidraw.svg
+#     title: "How the study works"
+#     caption: >-
+#       What to look at, and what it means.
+#   - type: chart            # one dot per CSV row (one row per seed), mean and spread per group
+#     source: runs/<run-id>/results.csv
+#     filter: {scope: paper}
+#     x: method
+#     y: d_acc
+#     y_label: "Change in accuracy (percentage points)"
+#     split: val
+#     reference: {label: "paper", value: 0.0}
+#     title: "..."
+#     caption: >-
+#       What to look at, and what it means.

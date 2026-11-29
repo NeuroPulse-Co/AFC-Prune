@@ -1,0 +1,59 @@
+# Study record. Field reference: NeuroPulse-Co/.github/standards/RECORDS.md
+# Write in full sentences and spell out abbreviations (see STYLE.md).
+id: s2-afc-beyond-logits
+title: "Does functional connectivity tell us anything about a pruned network that its outputs do not?"
+workstream: W2
+status: planned            # planned | running | closed-positive | closed-negative | closed-inconclusive | abandoned
+owner: [Dewmina Wijekoon]
+started: 2026-11-29
+summary: >-
+  If a pruned network's functional connectivity carries information that its outputs do not, AFC
+  is worth building our continual learning method around. If everything AFC says is already in
+  the outputs, AFC becomes a way to describe networks, not the core of our method.
+question: >-
+  Across S1's pruned networks, does the similarity of output-layer Artificial Functional
+  Connectivity (AFC) to the unpruned network predict accuracy after fine-tuning better than
+  output matching and representation similarity already do?
+hypothesis: >-
+  AFC similarity should add predictive power, because it describes how output units behave
+  together on correct and incorrect examples, which a per-example output divergence averages
+  away. We are genuinely unsure: AFC is computed from the same outputs, so it may add nothing.
+success_criterion: >-
+  Data: every S1 pruned network on the three clean networks (12 selection methods, 6 budgets,
+  seeds 42, 43, 44; 216 networks), after the final layer is refitted (T1r), measured on validation
+  data. For each we compute three similarities to its unpruned network: output-layer AFC contrast
+  similarity (afcprune.fidelity.compare, contrast_sim), mean output divergence
+  (fidelity.logit_kl) and linear CKA of the last hidden layer (fidelity.linear_cka). The target is
+  the accuracy change after fine-tuning the whole network (T4) from S1. We fit a linear model of
+  the target on budget, logit KL and CKA, then the same model plus AFC contrast similarity, and
+  compare them with leave-one-network-out cross-validation (train on two networks, test on the
+  third). GO if adding AFC raises the held-out R² by at least 0.05 averaged over the three folds,
+  and its coefficient has the same sign in all three folds. Otherwise NO-GO: AFC adds nothing we
+  could not get from the outputs.
+criterion: pre_registered  # pre_registered if written before results exist, otherwise post_hoc
+code: [afcprune/fidelity.py]
+# Filled when the study closes:
+# closed: YYYY-MM-DD
+# verdict: >-
+#   What we concluded, in two or three sentences.
+# key_results:
+#   - {label: "...", value: 0.0, unit: "accuracy points", split: val, n_seeds: 3, std: 0.0,
+#       compare: {label: "paper", value: 0.0}}
+# Diagrams, charts, tables and figures for the study page, in reading order (RECORDS.md, Evidence):
+# evidence:
+#   - type: diagram          # an Excalidraw drawing with its scene embedded (standards/DIAGRAMS.md)
+#     source: diagrams/method.excalidraw.svg
+#     title: "How the study works"
+#     caption: >-
+#       What to look at, and what it means.
+#   - type: chart            # one dot per CSV row (one row per seed), mean and spread per group
+#     source: runs/<run-id>/results.csv
+#     filter: {scope: paper}
+#     x: method
+#     y: d_acc
+#     y_label: "Change in accuracy (percentage points)"
+#     split: val
+#     reference: {label: "paper", value: 0.0}
+#     title: "..."
+#     caption: >-
+#       What to look at, and what it means.

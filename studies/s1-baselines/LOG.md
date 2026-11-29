@@ -2,6 +2,25 @@
      Add an entry with `record.py log s1-baselines`; the format is in standards/RECORDS.md.
      Entries before 2026-11-25 were written in the repo-wide afcprune LOG and moved here unchanged. -->
 
+# 2026-11-29 — Gradient tiers resumed on the server after the outage
+Study: s1-baselines · Author: Dewmina Wijekoon · Host: server · Commit: a1b2dcd · Runs: 20261129-1931-server-gradient-resume
+
+## Run
+| What | Command or run id | Result |
+|---|---|---|
+| Back up the server's results before resuming | rsync of `~/afcp_outputs/s1` (csv, json) to `results/server-backup-20261129/` | copied, not read |
+| Tests on the server with the new AFC-Prune clone | `pytest -q tests` (cifar10 venv, torch 2.5.1+cu121) | 75 passed |
+| Resume T1g, T1fc, T4 | `record.py run s1-baselines --tag gradient-resume --outputs-dir ~/afcp_outputs/s1 -- experiments/run_s1.sh gradient` (tmux `afcp_s1`) | running; about 22 h expected |
+
+## Findings
+- Before the restart, the server held all 216 gradient rows for run01_paper (the reproduction check passed at −10.47), 168 of 216 for clean_s42, and none for clean_s43 and clean_s44. Only row counts were looked at, not results.
+- The code changed between the interrupted run (ASF-S `fffac12`) and this one (AFC-Prune `a1b2dcd`) only by additions: a weight-level scorer registry and new optional modules. The selectors S1 uses are unchanged, so the resumed rows are comparable.
+- The go/no-go criterion (study `r0-go-no-go`) and the S2 criterion (study `s2-afc-beyond-logits`) were drafted before any gradient result was read.
+
+## Next
+- [ ] Approve the r0-go-no-go and s2-afc-beyond-logits criteria before harvesting.
+- [ ] When the run ends: `record.py harvest`, add gradient-tier evidence, score r0-go-no-go.
+
 # 2026-11-25 — Server lost power during the gradient tiers; afcprune moved into its own repository
 Study: s1-baselines · Author: Dewmina Wijekoon · Host: laptop · Commit: a76ab67 · Runs: 20261124-0000-server-s1-gradient
 
