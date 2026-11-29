@@ -31,7 +31,7 @@ success_criterion: >-
   and its coefficient has the same sign in all three folds. Otherwise NO-GO: AFC adds nothing we
   could not get from the outputs.
 criterion: pre_registered  # pre_registered if written before results exist, otherwise post_hoc
-code: [afcprune/fidelity.py]
+code: [afcprune/fidelity.py, experiments/s2_fidelity.py, experiments/s2_analyse.py, tests/test_s2.py]
 # Filled when the study closes:
 # closed: YYYY-MM-DD
 # verdict: >-
