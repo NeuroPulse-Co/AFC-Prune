@@ -1,0 +1,18 @@
+id: 20261129-2154-server-fidelity
+study: s2-afc-beyond-logits
+author: Dewmina Wijekoon
+host: server
+started: '2026-11-29T21:54:58+05:30'
+finished: '2026-11-29T21:55:01+05:30'
+exit_code: 1
+commit: 3f1a545
+branch: main
+dirty: false
+command: bash /tmp/s2_all.sh
+cwd: /home/yutharsan/NeuroPulseCo/AFC-Prune
+seed: null
+backfilled: false
+outputs_dir: /home/yutharsan/afcp_outputs/s2
+gpu: NVIDIA GeForce RTX 2080
+python: 3.10.12
+duration_min: 0.05

@@ -2,6 +2,10 @@
 S2 analysis – the pre-registered test in studies/s2-afc-beyond-logits/study.yaml, plus R0's structure route.
 
   python experiments/s2_analyse.py --s1 DIR --s2 DIR [--tags clean_s42,clean_s43,clean_s44] [--out verdict.json]
+                                   [--csv-dir DIR]
+
+R0's accuracy route (r0_accuracy) was added on 2026-12-01, after the S1 gradient results arrived; it applies
+the pre-registered rule mechanically and gave the same numbers as the first hand computation.
 
 --s1 holds <tag>/results.csv from S1 (needs the T4 rows); --s2 holds <tag>/fidelity.csv from s2_fidelity.py.
 
@@ -100,21 +104,67 @@ def r0_structure(recs_all, s1_dir, tags):
                 go=float(np.mean(d)) >= R0_MARGIN and min(d) >= R0_MARGIN)
 
 
+def r0_accuracy(s1_dir, tags, tiers=("T1fc", "T4"), pgi="pgi_aligned"):
+    """R0 accuracy route: per tier, d = PGI minus the simple score with the highest mean accuracy change."""
+    v = {}
+    for t in tags:
+        for r in read(Path(s1_dir) / t / "results.csv"):
+            if r["budget"] == R0_BUDGET:
+                v[(t, r["selector"], r["tier"])] = float(r["d_acc"])
+    out = {}
+    for tier in tiers:
+        mean_acc = {s: float(np.mean([v[(t, s, tier)] for t in tags])) for s in SIMPLE}
+        best = max(mean_acc, key=mean_acc.get)
+        d = [v[(t, pgi, tier)] - v[(t, best, tier)] for t in tags]
+        out[tier] = dict(best_simple=best, d_per_network=dict(zip(tags, d)), mean_d=float(np.mean(d)),
+                         min_d=float(min(d)), go=float(np.mean(d)) >= -1.0 and min(d) >= -2.0)
+    return dict(tiers=out, go=all(x["go"] for x in out.values()))
+
+
+def write_csvs(verdict, folder, r0_folder=None):
+    """Small tables for the study pages (record.py evidence); r0_paired.csv goes to R0's own folder."""
+    folder = Path(folder)
+    r0_folder = Path(r0_folder or folder)
+    for d in (folder, r0_folder):
+        d.mkdir(parents=True, exist_ok=True)
+    with open(folder / "s2_folds.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["held_out", "model", "r2"])
+        for fo in verdict["s2"]["folds"]:
+            w.writerow([fo["held_out"], "base", round(fo["r2_base"], 4)])
+            w.writerow([fo["held_out"], "full", round(fo["r2_full"], 4)])
+    with open(r0_folder / "r0_paired.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["route", "network", "best_simple", "d"])
+        for tier, x in verdict["r0_accuracy"]["tiers"].items():
+            for t, d in x["d_per_network"].items():
+                w.writerow([f"accuracy_{tier}", t, x["best_simple"], round(d, 2)])
+        x = verdict["r0_structure"]
+        for t, d in x["d_per_network"].items():
+            w.writerow(["structure_T1r", t, x["best_simple"], round(d, 3)])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--s1", required=True)
     ap.add_argument("--s2", required=True)
     ap.add_argument("--tags", default="clean_s42,clean_s43,clean_s44")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--csv-dir", default=None, help="also write s2_folds.csv (and r0_paired.csv) here")
+    ap.add_argument("--r0-dir", default=None, help="write r0_paired.csv here instead of --csv-dir")
     a = ap.parse_args()
     tags = a.tags.split(",")
     recs = table(a.s1, a.s2, tags)
     bad = [r for r in recs if not r["rebuild_ok"]]
-    verdict = dict(n=len(recs), rebuild_failures=len(bad), s2=lono(recs), r0_structure=r0_structure(recs, a.s1, tags))
+    verdict = dict(n=len(recs), rebuild_failures=len(bad), s2=lono(recs),
+                   r0_accuracy=r0_accuracy(a.s1, tags), r0_structure=r0_structure(recs, a.s1, tags))
+    verdict["r0_go"] = verdict["r0_accuracy"]["go"] or verdict["r0_structure"]["go"]
     text = json.dumps(verdict, indent=1)
     print(text)
     if a.out:
         Path(a.out).write_text(text + "\n")
+    if a.csv_dir:
+        write_csvs(verdict, a.csv_dir, a.r0_dir)
 
 
 if __name__ == "__main__":

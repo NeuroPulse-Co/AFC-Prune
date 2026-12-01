@@ -3,9 +3,10 @@
 id: r0-go-no-go
 title: "Does corrected PGI earn its place as the selection score for our continual learning methods?"
 workstream: W2
-status: planned            # planned | running | closed-positive | closed-negative | closed-inconclusive | abandoned
+status: closed-negative          # planned | running | closed-positive | closed-negative | closed-inconclusive | abandoned
 owner: [Dewmina Wijekoon]
 started: 2026-11-29
+closed: 2026-12-01
 summary: >-
   Before we build our continual learning methods on corrected Principal Gradient Importance (PGI),
   we test it once more against the simple scores, with a pass mark we wrote down before seeing the
@@ -35,28 +36,52 @@ success_criterion: >-
   almost any score pass.
 criterion: pre_registered  # pre_registered if written before results exist, otherwise post_hoc
 code: [experiments/s1_baselines.py, afcprune/fidelity.py]
-# Filled when the study closes:
-# closed: YYYY-MM-DD
-# verdict: >-
-#   What we concluded, in two or three sentences.
-# key_results:
-#   - {label: "...", value: 0.0, unit: "accuracy points", split: val, n_seeds: 3, std: 0.0,
-#       compare: {label: "paper", value: 0.0}}
-# Diagrams, charts, tables and figures for the study page, in reading order (RECORDS.md, Evidence):
-# evidence:
-#   - type: diagram          # an Excalidraw drawing with its scene embedded (standards/DIAGRAMS.md)
-#     source: diagrams/method.excalidraw.svg
-#     title: "How the study works"
-#     caption: >-
-#       What to look at, and what it means.
-#   - type: chart            # one dot per CSV row (one row per seed), mean and spread per group
-#     source: runs/<run-id>/results.csv
-#     filter: {scope: paper}
-#     x: method
-#     y: d_acc
-#     y_label: "Change in accuracy (percentage points)"
-#     split: val
-#     reference: {label: "paper", value: 0.0}
-#     title: "..."
-#     caption: >-
-#       What to look at, and what it means.
+verdict: >-
+  NO-GO on both routes, so corrected PGI becomes one interchangeable score in our continual
+  learning methods, not their core. On accuracy, PGI passes with the whole network fine-tuned
+  (mean d −0.83, worst −1.72 against L1) but fails with only the final layer fine-tuned (mean d
+  −1.97, worst −3.20 against batch-norm scale), and both tiers had to pass. On structure, PGI
+  preserves the output layer's functional connectivity less well than Taylor importance on all
+  three networks (mean d −0.084 against a required +0.05).
+key_results:
+  - label: "Accuracy route, final layer fine-tuned (T1fc): PGI minus batch-norm scale, 75.8% removed"
+    value: -1.97
+    unit: "accuracy points (mean paired difference)"
+    split: val
+    n_seeds: 3
+    compare: {label: "pass mark", value: -1.0}
+  - label: "Accuracy route, whole network fine-tuned (T4): PGI minus L1"
+    value: -0.83
+    unit: "accuracy points (mean paired difference)"
+    split: val
+    n_seeds: 3
+    compare: {label: "pass mark", value: -1.0}
+  - label: "Structure route (T1r): PGI minus Taylor importance, output-layer contrast similarity"
+    value: -0.084
+    unit: "similarity (mean paired difference)"
+    split: val
+    n_seeds: 3
+    compare: {label: "pass mark", value: 0.05}
+evidence:
+  - type: table
+    source: results/r0_paired.csv
+    columns: {route: Test, network: Network, best_simple: "Best simple score", d: "PGI minus best simple score"}
+    labels:
+      accuracy_T1fc: "Accuracy, final layer fine-tuned (pass: mean ≥ −1.0, each ≥ −2.0)"
+      accuracy_T4: "Accuracy, whole network fine-tuned (pass: mean ≥ −1.0, each ≥ −2.0)"
+      structure_T1r: "Functional connectivity, final layer refitted (pass: each ≥ +0.05)"
+      clean_s42: Network 1 (seed 42)
+      clean_s43: Network 2 (seed 43)
+      clean_s44: Network 3 (seed 44)
+      bn_gamma: Batch-norm scale
+      l1: Smallest weights (L1)
+      taylor: Taylor importance
+    split: val
+    title: PGI misses both pass marks
+    caption: >-
+      Each row compares corrected PGI with the best simple score on one network at 75.8% of
+      parameters removed; negative means PGI did worse. To pass on accuracy, PGI had to stay
+      within one point on average, and two on every network, in both fine-tuning tiers. It does
+      so only when the whole network is fine-tuned. To pass on structure, PGI had to keep the
+      output layer's functional connectivity at least 0.05 closer to the unpruned network than
+      Taylor importance on every network; it is further away on all three.

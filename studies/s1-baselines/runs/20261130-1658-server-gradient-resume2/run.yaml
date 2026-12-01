@@ -1,0 +1,18 @@
+id: 20261130-1658-server-gradient-resume2
+study: s1-baselines
+author: Dewmina Wijekoon
+host: server
+started: '2026-11-30T16:58:46+05:30'
+finished: '2026-12-01T04:48:09+05:30'
+exit_code: 0
+commit: 3f1a545
+branch: main
+dirty: false
+command: experiments/run_s1.sh gradient
+cwd: /home/yutharsan/NeuroPulseCo/AFC-Prune
+seed: null
+backfilled: false
+outputs_dir: /home/yutharsan/afcp_outputs/s1
+gpu: NVIDIA GeForce RTX 2080
+python: 3.10.12
+duration_min: 709.38

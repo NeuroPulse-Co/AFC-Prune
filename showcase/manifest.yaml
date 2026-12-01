@@ -3,6 +3,14 @@ generated_by: record.py 1.1.0
 workstreams:
 - W2
 studies:
+- id: r0-go-no-go
+  title: Does corrected PGI earn its place as the selection score for our continual learning methods?
+  workstream: W2
+  status: closed-negative
+  summary: Before we build our continual learning methods on corrected Principal Gradient Importance (PGI),
+    we test it once more against the simple scores, with a pass mark we wrote down before seeing the gradient
+    fine-tuning results. If PGI fails, it becomes one score among several, not the core of our method.
+  page: studies/r0-go-no-go.md
 - id: s0-skeleton
   title: Can we rebuild the ASF-S pipeline as a tested package that matches the original code exactly?
   workstream: W2
@@ -14,14 +22,35 @@ studies:
 - id: s1-baselines
   title: Under one fair protocol, does corrected PGI select better filters than simple scores?
   workstream: W2
-  status: running
+  status: closed-negative
   summary: We compare twelve ways of choosing which convolutional filters to keep, including our corrected
-    Principal Gradient Importance (PGI), at six pruning budgets and several recovery levels, on three
-    separately trained models. So far, PGI beats random choice but loses to simple scores such as Taylor
-    importance and weight magnitude.
+    Principal Gradient Importance (PGI), at six pruning budgets and seven recovery levels, on three separately
+    trained models. PGI beats random choice when little is retrained, but loses to simple scores such
+    as Taylor importance and weight magnitude, and once the whole network is fine-tuned the choice of
+    filters barely matters.
   page: studies/s1-baselines.md
+- id: s2-afc-beyond-logits
+  title: Does functional connectivity tell us anything about a pruned network that its outputs do not?
+  workstream: W2
+  status: closed-negative
+  summary: If a pruned network's functional connectivity carries information that its outputs do not,
+    AFC is worth building our continual learning method around. If everything AFC says is already in the
+    outputs, AFC becomes a way to describe networks, not the core of our method.
+  page: studies/s2-afc-beyond-logits.md
 posts:
 - file: posts/2026-11-25-s0-skeleton.md
   title: Can we rebuild the ASF-S pipeline as a tested package that matches the original code exactly?
   date: '2026-11-25'
+  draft: true
+- file: posts/2026-12-01-r0-go-no-go.md
+  title: Does corrected PGI earn its place as the selection score for our continual learning methods?
+  date: '2026-12-01'
+  draft: true
+- file: posts/2026-12-01-s1-baselines.md
+  title: Under one fair protocol, does corrected PGI select better filters than simple scores?
+  date: '2026-12-01'
+  draft: true
+- file: posts/2026-12-01-s2-afc-beyond-logits.md
+  title: Does functional connectivity tell us anything about a pruned network that its outputs do not?
+  date: '2026-12-01'
   draft: true

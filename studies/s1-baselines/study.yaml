@@ -1,14 +1,16 @@
 id: s1-baselines
 title: "Under one fair protocol, does corrected PGI select better filters than simple scores?"
 workstream: W2
-status: running
+status: closed-negative
 owner: [Dewmina Wijekoon]
 started: 2026-11-24
+closed: 2026-12-01
 summary: >-
   We compare twelve ways of choosing which convolutional filters to keep, including our corrected
-  Principal Gradient Importance (PGI), at six pruning budgets and several recovery levels, on three
-  separately trained models. So far, PGI beats random choice but loses to simple scores such as
-  Taylor importance and weight magnitude.
+  Principal Gradient Importance (PGI), at six pruning budgets and seven recovery levels, on three
+  separately trained models. PGI beats random choice when little is retrained, but loses to simple
+  scores such as Taylor importance and weight magnitude, and once the whole network is fine-tuned
+  the choice of filters barely matters.
 question: >-
   When every selector gets the same budget, the same per-layer allocation rule and the same recovery
   step, does corrected PGI keep more validation accuracy on Conv2Net with CIFAR-10 than simple
@@ -26,10 +28,16 @@ code: [afcprune, experiments/s1_baselines.py, experiments/run_s1.sh]
 paper_targets: {conv2net_75p8_dacc: -3.78}
 notes: >-
   The closed-form tiers (T0, T1r, T2r, T3r) finished on all four checkpoints on 2026-11-24. The
-  gradient tiers (T1g, T1fc, T4) had started on run01_paper when the GPU server lost power around
-  2026-11-25; how far they got is unknown until the server is back. The runner skips finished
-  rows, so the phase can be resumed.
-key_results:            # interim, closed-form tiers only
+  gradient tiers (T1g, T1fc, T4) were interrupted by two power cuts on the GPU server and finished
+  on 2026-12-01 after two resumes; finished rows are skipped on resume, so no row was run twice.
+verdict: >-
+  No. With the final layer refitted, corrected PGI ranks seventh or eighth of twelve at 75.8% of
+  parameters removed and loses to the best simple score at every budget, though it beats random
+  choice. When the whole network is fine-tuned, every method
+  lands between −3.5 and −5.4 points and random filters do about as well as PGI, so the choice of
+  filters matters little once the network can retrain. The criterion was written after the
+  closed-form results, so this verdict is post hoc; the pre-registered test is r0-go-no-go.
+key_results:
   - label: "Taylor importance, 75.8% of parameters removed, closed-form ridge head (T1r)"
     value: -8.35
     unit: "accuracy change (points)"
@@ -49,6 +57,25 @@ key_results:            # interim, closed-form tiers only
     split: val
     n_seeds: 3
     std: 1.37
+  - label: "Smallest weights (L1), 75.8% removed, whole network fine-tuned (T4)"
+    value: -3.54
+    unit: "accuracy change (points)"
+    split: val
+    n_seeds: 3
+    std: 0.65
+    compare: {label: "paper (Table 5)", value: -3.78}
+  - label: "Corrected PGI, same setting"
+    value: -4.37
+    unit: "accuracy change (points)"
+    split: val
+    n_seeds: 3
+    std: 0.90
+  - label: "Random selection (3 draws per seed), same setting"
+    value: -4.26
+    unit: "accuracy change (points)"
+    split: val
+    n_seeds: 3
+    std: 0.75
   - label: "Reproduction gate: corrected PGI at (19, 16) kept, FC fine-tuning (T1fc), paper protocol"
     value: -10.47
     unit: "accuracy change (points)"
@@ -64,9 +91,8 @@ evidence:
       Gradient Importance (PGI, in blue) and by eleven comparison methods, including filter pruning
       via geometric median (FPGM) and feature-map rank (HRank). Every method gets the same budgets,
       the same rule for splitting the budget between the two layers, and the same recovery levels,
-      and every pruning choice is made on validation images. The amber level, gradient
-      fine-tuning, is unfinished because the GPU server lost power, so the results so far come from
-      the four recovery levels that need no gradient training.
+      and every pruning choice is made on validation images. The last recovery level trains with
+      gradients: either the final layer only, or the whole network.
   - type: chart
     source: [results/clean_s42/results.csv, results/clean_s43/results.csv, results/clean_s44/results.csv]
     filter: {budget: 75.8, tier: T1r}
@@ -120,9 +146,53 @@ evidence:
       The same comparison at five pruning levels. At every level, corrected PGI sits between
       Taylor importance and random choice: better than chance, worse than a simple score. The gap
       to random is widest at 90%, where random choice loses about five points more than PGI.
+  - type: chart
+    source: [results/clean_s42/results.csv, results/clean_s43/results.csv, results/clean_s44/results.csv]
+    filter: {budget: 75.8, tier: [T1r, T1fc, T1g, T4], selector: [pgi_aligned, l1, random_s0, random_s1, random_s2]}
+    x: tier
+    series: selector
+    y: d_acc
+    x_label: How the pruned network recovers
+    y_label: Change in validation accuracy after removing 75.8% of parameters (points)
+    split: val
+    labels:
+      T1r: Final layer refitted
+      T1fc: Final layer fine-tuned
+      T1g: Final layer and batch-norm fine-tuned
+      T4: Whole network fine-tuned
+      pgi_aligned: PGI, corrected
+      l1: Smallest weights (L1)
+      random_s0: Random filters
+      random_s1: Random filters
+      random_s2: Random filters
+    reference: {label: "Paper", value: -3.78}
+    title: Fine-tuning the whole network closes most of the gap, for every method
+    caption: >-
+      The same pruned networks at four recovery levels. Fine-tuning only the final layer changes
+      almost nothing compared with refitting it: PGI stays about 1.7 points behind the smallest
+      weights and about 1 point ahead of random filters. Fine-tuning the whole network recovers
+      five to seven points for every method and brings the smallest weights to −3.54, near the paper's
+      −3.78; PGI (−4.37) and random filters (−4.26) end up within a point of it.
+  - type: chart
+    source: [results/clean_s42/results.csv, results/clean_s43/results.csv, results/clean_s44/results.csv]
+    filter: {budget: 75.8, tier: T4}
+    x: selector
+    y: d_acc
+    x_label: How filters were chosen
+    y_label: Change in validation accuracy, whole network fine-tuned (points)
+    split: val
+    labels: *selectors
+    reference: {label: "Paper", value: -3.78}
+    title: After full fine-tuning, random filters do about as well as PGI
+    caption: >-
+      All twelve methods at 75.8% removed, after fine-tuning the whole network. The means span
+      less than two points, from −3.54 for the smallest weights to −5.35 for the authors' PGI
+      formula, while the three networks scatter by up to 2.5 points within a method. Random filters
+      (−4.26) sit beside corrected PGI (−4.37): with enough retraining, which filters are kept
+      matters little at this budget.
   - type: table
     source: [results/clean_s42/results.csv, results/clean_s43/results.csv, results/clean_s44/results.csv]
-    filter: {budget: 75.8, selector: [pgi_aligned, taylor, l1]}
+    filter: {budget: 75.8, selector: [pgi_aligned, taylor, l1], tier: [T0, T1r, T2r, T3r]}
     columns: {tag: Network, selector: Selection, tier: Recovery, val_acc: "Validation accuracy (%)", d_acc: "Change (points)"}
     labels:
       pgi_aligned: PGI, corrected

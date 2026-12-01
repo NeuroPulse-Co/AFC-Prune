@@ -3,9 +3,10 @@
 id: s2-afc-beyond-logits
 title: "Does functional connectivity tell us anything about a pruned network that its outputs do not?"
 workstream: W2
-status: planned            # planned | running | closed-positive | closed-negative | closed-inconclusive | abandoned
+status: closed-negative          # planned | running | closed-positive | closed-negative | closed-inconclusive | abandoned
 owner: [Dewmina Wijekoon]
 started: 2026-11-29
+closed: 2026-12-01
 summary: >-
   If a pruned network's functional connectivity carries information that its outputs do not, AFC
   is worth building our continual learning method around. If everything AFC says is already in
@@ -32,28 +33,48 @@ success_criterion: >-
   could not get from the outputs.
 criterion: pre_registered  # pre_registered if written before results exist, otherwise post_hoc
 code: [afcprune/fidelity.py, experiments/s2_fidelity.py, experiments/s2_analyse.py, tests/test_s2.py]
-# Filled when the study closes:
-# closed: YYYY-MM-DD
-# verdict: >-
-#   What we concluded, in two or three sentences.
-# key_results:
-#   - {label: "...", value: 0.0, unit: "accuracy points", split: val, n_seeds: 3, std: 0.0,
-#       compare: {label: "paper", value: 0.0}}
-# Diagrams, charts, tables and figures for the study page, in reading order (RECORDS.md, Evidence):
-# evidence:
-#   - type: diagram          # an Excalidraw drawing with its scene embedded (standards/DIAGRAMS.md)
-#     source: diagrams/method.excalidraw.svg
-#     title: "How the study works"
-#     caption: >-
-#       What to look at, and what it means.
-#   - type: chart            # one dot per CSV row (one row per seed), mean and spread per group
-#     source: runs/<run-id>/results.csv
-#     filter: {scope: paper}
-#     x: method
-#     y: d_acc
-#     y_label: "Change in accuracy (percentage points)"
-#     split: val
-#     reference: {label: "paper", value: 0.0}
-#     title: "..."
-#     caption: >-
-#       What to look at, and what it means.
+verdict: >-
+  NO-GO. Output divergence, last-layer similarity and the pruning budget already predict accuracy
+  after full fine-tuning well (held-out R² 0.86 on average), and adding AFC contrast similarity
+  raises that by only 0.002, far below the 0.05 we required. Its coefficient is positive in all
+  three folds, so AFC points the right way, but whatever it knows is already in the outputs. AFC
+  therefore becomes a way to describe and compare networks, not the core of our method.
+key_results:
+  - label: "Gain in held-out R² from adding AFC contrast similarity (mean of 3 folds)"
+    value: 0.002
+    unit: "R²"
+    split: val
+    n_seeds: 3
+    compare: {label: "pass mark", value: 0.05}
+  - label: "Held-out R² without AFC: budget, logit KL and CKA (mean of 3 folds)"
+    value: 0.858
+    unit: "R²"
+    split: val
+    n_seeds: 3
+  - label: "Held-out R² with AFC added (mean of 3 folds)"
+    value: 0.860
+    unit: "R²"
+    split: val
+    n_seeds: 3
+evidence:
+  - type: chart
+    source: results/s2_folds.csv
+    x: held_out
+    series: model
+    y: r2
+    x_label: Network held out for testing
+    y_label: Held-out R² for accuracy after full fine-tuning
+    split: val
+    labels:
+      clean_s42: Network 1 (seed 42)
+      clean_s43: Network 2 (seed 43)
+      clean_s44: Network 3 (seed 44)
+      base: Without AFC
+      full: With AFC added
+    title: Adding AFC barely changes the prediction
+    caption: >-
+      Each pair is one fold: the model is fitted on 144 pruned networks from two trained networks
+      and tested on the 72 from the third. Without AFC, the budget, the output divergence and the
+      last-layer similarity already explain 81 to 90% of the variation in accuracy after fine-tuning.
+      Adding AFC contrast similarity helps a little in two folds and hurts a little in the third,
+      for an average gain of 0.002 against the 0.05 we required.

@@ -1,6 +1,26 @@
 <!-- Lab log for study `s2-afc-beyond-logits`. Newest entry first.
      Add an entry with `record.py log s2-afc-beyond-logits`; the format is in standards/RECORDS.md. -->
 
+# 2026-12-01 — NO-GO: AFC adds 0.002 held-out R² beyond outputs and CKA
+Study: s2-afc-beyond-logits · Author: Dewmina Wijekoon · Host: laptop · Commit: 3f1a545 · Runs: 20261129-2154-server-fidelity, 20261129-2156-server-fidelity
+
+## Run
+| What | Command or run id | Result |
+|---|---|---|
+| Measurement, first attempt | 20261129-2154-server-fidelity | exit 1: `AFCP_OUTPUTS` was not exported, so the S1 folder was not found; no rows written (outputs snapshot dropped at harvest) |
+| Measurement | 20261129-2156-server-fidelity | 216 networks; every rebuild matched S1's T1r accuracy within 0.1 points |
+| Harvest | `record.py harvest s2-afc-beyond-logits --from <server>:~/np_outputs` | 2 runs; fidelity.csv per network copied to `results/<tag>/` |
+| Pre-registered analysis | `experiments/s2_analyse.py` (see the r0-go-no-go entry for the command) | `results/verdict.json`, `results/s2_folds.csv` |
+
+## Findings
+- Leave-one-network-out, base model (measured parameters removed, logit KL, CKA) against full model (+ AFC contrast similarity): R² 0.863 against 0.845, 0.813 against 0.826, and 0.900 against 0.910. The mean gain is +0.002, below the +0.05 pass mark.
+- AFC's coefficient is positive in all three folds (+3.36, +1.26, +1.76), so the sign condition holds; the gain condition does not. Verdict NO-GO, as pre-registered.
+- Exploratory, not part of the criterion: logit KL alone correlates with the T4 accuracy change at r = −0.94, CKA at 0.71 and AFC contrast similarity at 0.44. With only parameters removed as the base, adding AFC changes held-out R² by −0.009.
+- The criterion's "budget" feature was implemented as the measured share of parameters removed, which differs from the nominal budget by at most 0.5 points.
+
+## Next
+- [ ] The team chooses the AFC framing (analysis lens; preservation objective; drift as a forgetting measure) and updates the plan and homepage chapter 3.
+
 # 2026-11-29 — Measurement and analysis scripts written; rebuild reproduces S1 exactly
 Study: s2-afc-beyond-logits · Author: Dewmina Wijekoon · Host: server · Commit: a1b2dcd · Runs: none (smoke test outside the records)
 

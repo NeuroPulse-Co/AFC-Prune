@@ -2,6 +2,47 @@
      Add an entry with `record.py log s1-baselines`; the format is in standards/RECORDS.md.
      Entries before 2026-11-25 were written in the repo-wide afcprune LOG and moved here unchanged. -->
 
+# 2026-12-01 — Gradient tiers finished; full fine-tuning hides the choice of filters, and S1 closes negative
+Study: s1-baselines · Author: Dewmina Wijekoon · Host: laptop · Commit: 3f1a545 · Runs: 20261130-1658-server-gradient-resume2
+
+## Run
+| What | Command or run id | Result |
+|---|---|---|
+| Gradient tiers T1g, T1fc, T4 (resumed for clean_s43 and clean_s44) | 20261130-1658-server-gradient-resume2 | exit 0 after 709 min; every checkpoint now has all 504 rows (12 selectors × 6 budgets × 7 tiers) |
+| Harvest both resume runs | `record.py harvest s1-baselines --from <server>:~/np_outputs` | 2 runs; the outputs snapshot was kept only for the finished run, because the interrupted run (1931) would otherwise carry the final files it did not produce |
+| Update `results/<tag>/` from the finished run | copy of results.csv, alloc.json, contrast.json | the 288 (run01_paper 292) earlier rows are identical; only gradient rows were added |
+
+## Findings
+- At 75.8% removed, fine-tuning the final layer with gradients (T1fc) gives almost the same as refitting it in closed form (T1r). PGI −10.45, batch-norm scale −8.48, L1 −8.75 and random filters −11.62 (validation, 3 networks).
+- Fine-tuning the whole network (T4) recovers five to seven points for every method. L1 −3.54 ± 0.65 is close to the paper's −3.78, PGI −4.37 ± 0.90, and random −4.26 ± 0.75. All twelve methods lie within 1.81 points, while the three networks scatter by up to 2.5 points within a method.
+- The best-to-worst spread across methods shrinks with retraining: from 4.2 points (T1r) to 1.8 points (T4) at 75.8%, and from 8.5 to 3.0 points at 90%.
+- On the paper's protocol (run01_paper, 19 and 16 kept, test data), PGI reaches −4.66 with whole-network fine-tuning, against −10.47 with the final layer fine-tuned.
+- The study closes negative against its post hoc criterion. The pre-registered judgement is r0-go-no-go, closed today as NO-GO.
+- Two new evidence charts were added: recovery tiers for PGI, L1 and random at 75.8%, and all methods at T4. The method diagram no longer marks gradient fine-tuning as unfinished.
+
+## Next
+- [ ] Owner review of the updated diagram and FINDINGS.md.
+- [ ] Promote, then rebuild the site.
+
+# 2026-11-30 — Second power cut on the server; gradient tiers resumed again
+Study: s1-baselines · Author: Dewmina Wijekoon · Host: server · Commit: 3f1a545 · Runs: 20261129-1931-server-gradient-resume, 20261130-1658-server-gradient-resume2
+
+## Run
+| What | Command or run id | Result |
+|---|---|---|
+| Gradient resume started 2026-11-29 | 20261129-1931-server-gradient-resume | cut off by a reboot at 04:53 on 2026-11-30 (no clean shutdown logged; last row written 04:49); its run.yaml has no finish time or exit code |
+| Back up the server's outputs | rsync of `~/afcp_outputs` (csv, json) to the laptop, outside the repositories | 7 result files copied, not read |
+| Resume again | `record.py run s1-baselines --tag gradient-resume2 --outputs-dir ~/afcp_outputs/s1 -- experiments/run_s1.sh gradient` (tmux `afcp_s1`) | running |
+
+## Findings
+- Before the cut, the gradient tiers finished for clean_s42 (216 of 216 rows) and reached 167 of 216 rows for clean_s43; clean_s44 had not started. Only row counts were looked at.
+- About 12.5 hours of GPU time remain (about 49 rows for clean_s43 and 216 for clean_s44). Finished rows are skipped, so no work is repeated.
+- This is the second power cut in a week. A long run on this server should be expected to be interrupted, and resumed with the same command.
+
+## Next
+- [ ] When the run ends: `record.py harvest`, score r0-go-no-go and run the S2 analysis.
+- [ ] Ask the server's owner whether the machine can be put on a UPS.
+
 # 2026-11-29 — Gradient tiers resumed on the server after the outage
 Study: s1-baselines · Author: Dewmina Wijekoon · Host: server · Commit: a1b2dcd · Runs: 20261129-1931-server-gradient-resume
 

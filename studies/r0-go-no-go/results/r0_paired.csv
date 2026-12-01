@@ -1,0 +1,10 @@
+route,network,best_simple,d
+accuracy_T1fc,clean_s42,bn_gamma,-1.22
+accuracy_T1fc,clean_s43,bn_gamma,-3.2
+accuracy_T1fc,clean_s44,bn_gamma,-1.5
+accuracy_T4,clean_s42,l1,-1.14
+accuracy_T4,clean_s43,l1,-1.72
+accuracy_T4,clean_s44,l1,0.38
+structure_T1r,clean_s42,taylor,-0.091
+structure_T1r,clean_s43,taylor,-0.026
+structure_T1r,clean_s44,taylor,-0.136

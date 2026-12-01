@@ -13,3 +13,4 @@ console.log
 logs/
 # keep the frozen golden reference
 !tests/golden/golden.npz
+!showcase/data/
